@@ -493,6 +493,20 @@ def homepage():
     idx.write_text(new)
 
 
+def lastmod(f):
+    """Date of the file's last commit; today if it has uncommitted changes or is new."""
+    import subprocess, datetime
+    today = datetime.date.today().isoformat()
+    try:
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", str(f)], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+        if dirty:
+            return today
+        d = subprocess.run(["git", "log", "-1", "--format=%cs", "--", str(f)], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+        return d or today
+    except OSError:
+        return today
+
+
 def sitemap():
     urls = []
     for f in sorted(PUBLIC.rglob("*.html")):
@@ -504,7 +518,7 @@ def sitemap():
         else:
             path = "/" + rel
             pri = "0.8" if rel.startswith("gifts/") else ("0.6" if rel.startswith("blog") else "0.3")
-        urls.append(f"  <url><loc>{SITE}{path}</loc><priority>{pri}</priority></url>")
+        urls.append(f"  <url><loc>{SITE}{path}</loc><lastmod>{lastmod(f)}</lastmod><priority>{pri}</priority></url>")
     (PUBLIC / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                         + "\n".join(urls) + "\n</urlset>\n")
