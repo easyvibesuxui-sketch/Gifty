@@ -79,6 +79,15 @@ and zone `askgifty.com` (`b20d80f8e5802e9ce1cd4eb37c1f37df`: DNS, Email Routing,
 - AI search uses this catalogue (see Gemini below). Next: more products; real product
   images once PA-API is available.
 
+## SEO head tags (2026-12-01)
+
+- Every page in `public/` has exactly one `<meta name="description">` and one `<h1>`.
+  On the homepage the hero headline is the `<h1 class="hero-scatter">` (same look as before).
+- `blog-post-3.html` (the template new Journal posts are copied from) already has its own
+  description — when copying it, REPLACE that tag, never add a second one.
+- Homepage carries og:/twitter: tags and WebSite + WebApplication JSON-LD.
+- `sitemap.xml` has `<lastmod>` from each file's last git commit (today if uncommitted).
+
 ## Search engines
 
 - **IndexNow** (Bing, Yandex, Seznam…): key file `public/d4dd8172239bc26a91de9c8fa820713e.txt` (public by design).
