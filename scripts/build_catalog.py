@@ -263,9 +263,17 @@ BLOBS = """<div id="blobs">
 <div class="veil"></div>"""
 
 
+FOOTER_GUIDES = [
+    ("christmas-gifts", "Christmas Gifts"), ("for-her", "Gifts for Her"), ("for-him", "Gifts for Him"),
+    ("for-dad", "Gifts for Dad"), ("for-mom", "Gifts for Mom"), ("under-25", "Gifts Under $25"),
+    ("under-50", "Gifts Under $50"), ("under-100", "Gifts Under $100"), ("anniversary-gifts", "Anniversary Gifts"),
+]
+
+
 def footer(guides):
-    occ = "".join(f'<li><a href="/gifts/{g[0]}">{e(g[4])}</a></li>' for g in guides
-                  if g[0] in ("for-dad", "for-mom", "under-50", "anniversary-gifts"))
+    # Same list as the hand-written pages' footers (public/*.html). Christmas is an
+    # editorial, not a GUIDES entry, so the list is spelled out here.
+    occ = "".join(f'<li><a href="/gifts/{slug}">{e(label)}</a></li>' for slug, label in FOOTER_GUIDES)
     return f"""<footer>
   <div class="f-grid">
     <div>
