@@ -86,6 +86,9 @@ and zone `askgifty.com` (`b20d80f8e5802e9ce1cd4eb37c1f37df`: DNS, Email Routing,
 - `blog-post-3.html` (the template new Journal posts are copied from) already has its own
   description — when copying it, REPLACE that tag, never add a second one.
 - Homepage carries og:/twitter: tags and WebSite + WebApplication JSON-LD.
+- Journal posts (`public/blog-*.html`) get og:/twitter: tags + BlogPosting and BreadcrumbList JSON-LD
+  from `build_catalog.py` (`blog_meta()`), written between `<!-- BLOGMETA:START/END -->` after the
+  canonical, built from the page's own title/description/canonical. Don't edit that block; rerun the build.
 - `sitemap.xml` has `<lastmod>` from each file's last git commit (today if uncommitted).
 
 ## Search engines
