@@ -555,6 +555,21 @@ def ensure_adsense():
     return changed
 
 
+NOSCRIPT_RV = "<noscript><style>.rv{opacity:1;transform:none}</style></noscript>"
+
+
+def ensure_noscript():
+    """Pages with scroll-reveal (.rv) start hidden; show them when JS is off (index.html has its own rule)."""
+    changed = 0
+    for f in sorted(PUBLIC.rglob("*.html")):
+        s = f.read_text()
+        if ".rv{opacity:1" in s or "</head>" not in s or not re.search(r'class="[^"]*\brv\b', s):
+            continue
+        f.write_text(s.replace("</head>", NOSCRIPT_RV + "\n</head>", 1))
+        changed += 1
+    return changed
+
+
 def llms_txt():
     """public/llms.txt: what the site is and its main pages, for AI assistants (llmstxt.org)."""
     def title_of(f):
@@ -716,6 +731,9 @@ def main():
     a = ensure_adsense()
     if a:
         print(f"AdSense script added to {a} page(s)")
+    ns = ensure_noscript()
+    if ns:
+        print(f"noscript reveal rule added to {ns} page(s)")
     llms_txt()
     b = blog_meta()
     if b:
