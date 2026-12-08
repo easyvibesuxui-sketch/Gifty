@@ -297,7 +297,8 @@ def footer(guides):
   <div class="f-bot">
     <span>&copy; {YEAR} Gifty. Some links are affiliate links &mdash; we earn a commission at no cost to you.
       As an Amazon Associate we earn from qualifying purchases.</span>
-    <div class="f-legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a></div>
+    <div class="f-legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a>
+      <a href="https://www.khomeriki.design/" rel="author" style="color:var(--cream-70)">Designed &amp; built by Nodari Khomeriki</a></div>
   </div>
 </footer>"""
 
