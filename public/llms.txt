@@ -1,0 +1,60 @@
+# Gifty (askgifty.com)
+
+> Gifty is a free AI gift finder. Describe the person you are shopping for (hobbies, occasion, budget) and it suggests four real gifts with approximate prices and Amazon links. No account needed. Every idea comes from a hand-picked catalogue of 189 products, also browsable as gift guides.
+
+- Made by Nodari Khomeriki (https://www.khomeriki.design/).
+- Prices are approximate ("~$40") and change often; links are Amazon affiliate links (tag nathan120e-20).
+- The AI gift finder is at https://askgifty.com/ (search box in the hero); the API is POST /api/gift {"q": "..."}.
+
+## Gift guides
+
+- [All gift guides](https://askgifty.com/gifts/): every guide by person, interest, budget and occasion
+- [Christmas Gift Guide 2026](https://askgifty.com/gifts/christmas-gifts)
+- [Gifts for Dad](https://askgifty.com/gifts/for-dad): From the coffee ritual to the weekend project, these are gifts dads actually use — not another novelty mug.
+- [Gifts for Mom](https://askgifty.com/gifts/for-mom): Thoughtful, useful and a little indulgent: gifts that say you pay attention to what she loves.
+- [Gifts for Him](https://askgifty.com/gifts/for-him): For boyfriends, husbands, brothers and friends — practical upgrades and fun extras he will reach for daily.
+- [Gifts for Her](https://askgifty.com/gifts/for-her): For girlfriends, wives, sisters and friends — cosy, beautiful and genuinely useful picks.
+- [Gifts for Kids](https://askgifty.com/gifts/for-kids): Toys, books and creative kits that keep kids busy, curious and away from screens (mostly).
+- [Gifts for Teens](https://askgifty.com/gifts/for-teens): The gadgets, games and room upgrades teenagers actually want this year.
+- [Gifts for Coworkers](https://askgifty.com/gifts/for-coworkers): Office-appropriate gifts that still feel personal — perfect for Secret Santa and farewells.
+- [Gifts for Couples](https://askgifty.com/gifts/for-couples): Gifts made for two: date nights, shared hobbies and keepsakes.
+- [Gifts for Coffee & Tea Lovers](https://askgifty.com/gifts/for-coffee-lovers): Brewers, grinders and mugs that turn the morning cup into the best part of the day.
+- [Gifts for Book Lovers](https://askgifty.com/gifts/for-book-lovers): E-readers, reading lights and great books for people who always have one on the go.
+- [Gifts for Home Cooks](https://askgifty.com/gifts/for-home-cooks): Kitchen tools and cookbooks that serious and casual cooks will use every week.
+- [Gifts for Gamers](https://askgifty.com/gifts/for-gamers): Controllers, headsets and board games for video gamers and game-night hosts.
+- [Gifts for Travelers](https://askgifty.com/gifts/for-travelers): Smart gear that makes packing lighter, flights calmer and trips smoother.
+- [Gifts for Fitness Lovers](https://askgifty.com/gifts/for-fitness-lovers): Recovery tools, trackers and gear for runners, lifters and yogis.
+- [Self-Care Gifts](https://askgifty.com/gifts/self-care-gifts): Cosy, calming gifts that tell someone to slow down and look after themselves.
+- [Gifts for Gardeners](https://askgifty.com/gifts/for-gardeners): For green thumbs indoors and out — tools, smart gardens and plants that never die.
+- [Gifts for Tech Lovers](https://askgifty.com/gifts/for-tech-lovers): Gadgets that are genuinely useful, not just shiny.
+- [Gifts for Artists & Makers](https://askgifty.com/gifts/for-artists): Supplies and kits for painters, crafters and anyone who loves to make things.
+- [Gifts for Music Lovers](https://askgifty.com/gifts/for-music-lovers): Speakers, turntables and instruments for people who always have a song playing.
+- [Gifts for Outdoor Lovers](https://askgifty.com/gifts/for-outdoor-lovers): Gear for hikers, campers, anglers and golfers.
+- [Gifts for Photographers](https://askgifty.com/gifts/for-photographers): Instant cameras, printers and clever accessories for anyone who loves taking pictures.
+- [Gifts for Wine & Whiskey Lovers](https://askgifty.com/gifts/for-wine-and-whiskey-lovers): Glassware, gadgets and kits for the home bar and the wine rack.
+- [Gifts for Pet Lovers](https://askgifty.com/gifts/for-pet-lovers): Gifts for the pet — and for the person who loves them.
+- [Gifts Under $25](https://askgifty.com/gifts/under-25): Small price, big smile: thoughtful gifts that do not feel cheap.
+- [Gifts Under $50](https://askgifty.com/gifts/under-50): The sweet spot for birthdays, Secret Santa and just-because gifts.
+- [Gifts Under $100](https://askgifty.com/gifts/under-100): Quality gifts that feel special without breaking the bank.
+- [Luxury Gifts](https://askgifty.com/gifts/luxury-gifts): When it is a big birthday, an anniversary or someone who deserves the best.
+- [Anniversary Gifts](https://askgifty.com/gifts/anniversary-gifts): Romantic, personal and practical gifts to celebrate another year together.
+- [Housewarming Gifts](https://askgifty.com/gifts/housewarming-gifts): Gifts that help a new place feel like home from day one.
+
+## Journal
+
+- [Journal](https://askgifty.com/blog): gift-giving articles
+- [Christmas Gifts for Grandparents They'll Use](https://askgifty.com/blog-christmas-gifts-for-grandparents)
+- [Gifts for a Dad Who Says He Wants Nothing](https://askgifty.com/blog-gifts-for-dad-who-wants-nothing)
+- [Gifts for a Mother-in-Law You Don't Know Well](https://askgifty.com/blog-gifts-for-mother-in-law)
+- [Christmas Gifts for Someone You Just Started Dating](https://askgifty.com/blog-gifts-for-someone-you-just-started-dating)
+- [Gifts for a Teen Who Has Everything](https://askgifty.com/blog-gifts-for-teen-who-has-everything)
+- [What to Bring a Host Who Doesn't Drink](https://askgifty.com/blog-host-gifts-for-non-drinkers)
+- [Secret Santa Gifts Under $25 for Coworkers](https://askgifty.com/blog-secret-santa-gifts-under-25)
+- [Stocking Stuffers for Adults That Get Used](https://askgifty.com/blog-stocking-stuffers-for-adults)
+
+## About
+
+- [About](https://askgifty.com/about)
+- [Affiliate disclosure](https://askgifty.com/affiliate)
+- [Privacy](https://askgifty.com/privacy)
+- [Contact](https://askgifty.com/contact)
