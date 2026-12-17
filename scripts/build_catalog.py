@@ -30,6 +30,12 @@ YEAR = 2026
 # Google AdSense Auto ads (owner's publisher id; /ads.txt must list the same pub id).
 ADSENSE = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
            '?client=ca-pub-3313059686726592" crossorigin="anonymous"></script>')
+# Favicons for browsers and Google Search (files live in public/: favicon.ico, favicon.svg, PNGs, manifest).
+FAVICON_LINKS = ('<link rel="icon" href="/favicon.ico" sizes="48x48">\n'
+         '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n'
+         '<link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">\n'
+         '<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
+         '<link rel="manifest" href="/site.webmanifest">')
 
 sys.path.insert(0, str(ROOT / "data"))
 from products import P  # noqa: E402
@@ -556,6 +562,21 @@ def ensure_adsense():
     return changed
 
 
+def ensure_icons():
+    """Put the favicon links in every page that lacks them (hand-written pages, new Journal posts)."""
+    changed = 0
+    for f in sorted(PUBLIC.rglob("*.html")):
+        s = f.read_text()
+        if 'href="/favicon.ico"' in s or "</head>" not in s:
+            continue
+        s = re.sub(r'<link\b[^>]*\brel="(?:icon|shortcut icon|apple-touch-icon|manifest)"[^>]*>\s*', "", s)
+        c = re.search(r'<link rel="canonical" href="[^"]*">', s)
+        new = s.replace(c.group(0), c.group(0) + "\n" + FAVICON_LINKS, 1) if c else s.replace("</head>", FAVICON_LINKS + "\n</head>", 1)
+        f.write_text(new)
+        changed += 1
+    return changed
+
+
 NOSCRIPT_RV = "<noscript><style>.rv{opacity:1;transform:none}</style></noscript>"
 
 
@@ -732,6 +753,9 @@ def main():
     a = ensure_adsense()
     if a:
         print(f"AdSense script added to {a} page(s)")
+    ic = ensure_icons()
+    if ic:
+        print(f"favicon links added to {ic} page(s)")
     ns = ensure_noscript()
     if ns:
         print(f"noscript reveal rule added to {ns} page(s)")
