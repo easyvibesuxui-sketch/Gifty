@@ -17,8 +17,10 @@ Reads data/products.py and writes:
 Styles come from public/blog.html so the guides always match the site design.
 Run after editing data/products.py:  python3 scripts/build_catalog.py
 """
+import datetime
 import html
 import json
+import os
 import pathlib
 import re
 import sys
@@ -28,7 +30,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
 SITE = "https://askgifty.com"
 AMZ_TAG = "nathan120e-20"
-YEAR = 2026
+# The year in guide titles/descriptions and the footer comes from the build date, so the
+# daily rebuild flips it on 1 January. GIFTY_BUILD_DATE=2027-01-01 fakes the date for a test build.
+TODAY = (datetime.date.fromisoformat(os.environ["GIFTY_BUILD_DATE"]) if os.environ.get("GIFTY_BUILD_DATE")
+         else datetime.date.today())
+YEAR = TODAY.year
+# The Christmas guide keeps its season's year until the next season starts (September).
+XMAS_YEAR = TODAY.year if TODAY.month >= 9 else TODAY.year - 1
 # Google AdSense Auto ads (owner's publisher id; /ads.txt must list the same pub id).
 ADSENSE = ('<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
            '?client=ca-pub-3313059686726592" crossorigin="anonymous"></script>')
@@ -375,6 +383,20 @@ def card(p):
   </div></a>"""
 
 
+# Per-guide meta descriptions that replace the template (matched to Search Console queries).
+# {n} = number of products, {lo}/{hi} = price range, so the numbers stay true.
+DESC_OVERRIDES = {
+    "for-dad": "{n} unique gift ideas for dad, from ${lo} to ${hi}: gifts for a father who loves coffee, "
+               "weekend projects or the outdoors. Things dads actually use, not another novelty mug.",
+    "for-her": "{n} gift ideas for her, from ${lo} to ${hi}, for girlfriends, wives, sisters and friends. "
+               "Cosy, beautiful and genuinely useful picks, sorted by budget.",
+}
+
+
+def editorial_year(slug):
+    return XMAS_YEAR if slug == "christmas-gifts" else YEAR
+
+
 def guide_page(g, items, counts):
     slug, group, label, _, title, intro = g
     path = f"/gifts/{slug}"
@@ -390,7 +412,10 @@ def guide_page(g, items, counts):
     rel = "".join(f'<a class="pill" href="/gifts/{x[0]}">{e(x[4])}<small>{counts[x[0]]}</small></a>' for x in related)
     lo = min(p["price"] for p in items)
     hi = max(p["price"] for p in items)
-    desc = f"{len(items)} hand-picked {title.lower()} for {YEAR}, from ${lo} to ${hi}. {intro}"[:300]
+    if slug in DESC_OVERRIDES:
+        desc = DESC_OVERRIDES[slug].format(n=len(items), lo=lo, hi=hi)
+    else:
+        desc = f"{len(items)} hand-picked {title.lower()} for {YEAR}, from ${lo} to ${hi}. {intro}"[:300]
     body = f"""<header class="phead">
   <div class="kicker">Gift guide &middot; {len(items)} ideas</div>
   <h1>{h1}</h1>
@@ -421,6 +446,7 @@ def guide_page(g, items, counts):
 def editorial_page(ed):
     slug, title, h1, intro, sections = ed
     path = f"/gifts/{slug}"
+    year = editorial_year(slug)
     byname = {p["name"]: p for p in PRODUCTS}
     blocks, allp = [], []
     for sec, blurb, names in sections:
@@ -436,7 +462,7 @@ def editorial_page(ed):
     others = "".join(f'<a class="pill" href="/gifts/{x[0]}">{e(x[4])}</a>' for x in GUIDES
                      if x[0] in ("for-her", "for-him", "for-kids", "for-teens", "under-25", "under-50", "luxury-gifts"))
     body = f"""<header class="phead">
-  <div class="kicker">{YEAR} gift guide &middot; {len(allp)} ideas</div>
+  <div class="kicker">{year} gift guide &middot; {len(allp)} ideas</div>
   <h1>{h1}</h1>
   <p class="sub">{e(intro)}</p>
 </header>
@@ -451,11 +477,11 @@ def editorial_page(ed):
   <div class="related">{others}<a class="pill" href="/gifts/">All gift guides</a></div>
 </div>
 </main>"""
-    ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"{title} {YEAR}",
+    ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"{title} {year}",
           "url": SITE + path, "numberOfItems": len(allp),
           "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": p["name"]} for i, p in enumerate(allp)]}
-    desc = f"The {YEAR} {title.lower()}: {len(allp)} hand-picked gifts for her, him, parents, kids and teens, plus stocking stuffers under $25."
-    return page(f"{title} {YEAR}: {len(allp)} Gifts Worth Unwrapping — Gifty", desc, path, body, now=True, jsonld=ld)
+    desc = f"The {year} {title.lower()}: {len(allp)} hand-picked gifts for her, him, parents, kids and teens, plus stocking stuffers under $25."
+    return page(f"{title} {year}: {len(allp)} Gifts Worth Unwrapping — Gifty", desc, path, body, now=True, jsonld=ld)
 
 
 def hub_page(counts):
@@ -482,7 +508,7 @@ def hub_page(counts):
   <div class="ask rv"><p><b>Not sure where to start?</b> Tell Gifty about them in one sentence.</p>
     <a class="btn btn-fill" href="/#finder">Ask Gifty &rarr;</a></div>
   <h2 class="sec-t">Seasonal</h2>
-  <div class="hubgrid">{"".join(f'<a class="hub rv" href="/gifts/{x[0]}">{icon("gift", 30)}<span>{e(x[1])} {YEAR}<small>{sum(len(s[2]) for s in x[4])} ideas</small></span></a>' for x in EDITORIALS)}</div>
+  <div class="hubgrid">{"".join(f'<a class="hub rv" href="/gifts/{x[0]}">{icon("gift", 30)}<span>{e(x[1])} {editorial_year(x[0])}<small>{sum(len(s[2]) for s in x[4])} ideas</small></span></a>' for x in EDITORIALS)}</div>
   {chr(10).join(secs)}
 </div>
 </main>"""
@@ -621,7 +647,7 @@ def llms_txt():
         f"- [All gift guides]({SITE}/gifts/): every guide by person, interest, budget and occasion",
     ]
     for ed in EDITORIALS:
-        lines.append(f"- [{ed[1]} {YEAR}]({SITE}/gifts/{ed[0]})")
+        lines.append(f"- [{ed[1]} {editorial_year(ed[0])}]({SITE}/gifts/{ed[0]})")
     for g in GUIDES:
         lines.append(f"- [{g[4]}]({SITE}/gifts/{g[0]}): {g[5]}")
     lines += ["", "## Journal", "", f"- [Journal]({SITE}/blog): gift-giving articles"]
