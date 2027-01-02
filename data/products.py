@@ -1,23 +1,26 @@
 # Source of truth for the gift catalogue. Run: python3 scripts/build_catalog.py
-# Fields: name, price (approx. USD), q (Amazon search), why (one sentence), tags.
+# Fields: name, price (approx. USD), q (Amazon search), why (one sentence), tags, asin (optional).
+# price is never shown (Amazon allows prices only from its API); pages show a band from it and the AI budget filter uses it.
+# asin: only an ASIN whose amazon.com/dp/ page was opened and shows this same product (title match). Never guess one;
+#       without it the product links to an Amazon search for q.
 # Recipient tags: dad mom him her kids teens coworker couple
 # Interest tags: coffee tea books cooking gaming travel fitness wellness garden tech
 #                art music pets home photo fashion drinks outdoors
 # Occasion tags: anniversary housewarming
 P = [
  # coffee & tea
- ("AeroPress Original Coffee Maker", 40, "AeroPress Original coffee maker", "Fast, nearly indestructible and makes a remarkably smooth cup at home or on the road.", "coffee dad him coworker travel"),
+ ("AeroPress Original Coffee Maker", 40, "AeroPress Original coffee maker", "Fast, nearly indestructible and makes a remarkably smooth cup at home or on the road.", "coffee dad him coworker travel", "B0047BIWSK"),
  ("Fellow Stagg EKG Electric Kettle", 165, "Fellow Stagg EKG electric kettle", "Precise temperature control and a pour spout that makes every morning feel like a ritual.", "coffee tea home him her"),
- ("Ember Mug 2 (10 oz)", 130, "Ember Mug 2 10 oz", "Keeps coffee or tea at their exact favourite temperature all morning long.", "coffee tea tech coworker mom dad"),
+ ("Ember Mug 2 (10 oz)", 130, "Ember Mug 2 10 oz", "Keeps coffee or tea at their exact favourite temperature all morning long.", "coffee tea tech coworker mom dad", "B07NQPYGYD"),
  ("Baratza Encore Conical Burr Grinder", 150, "Baratza Encore conical burr grinder", "Freshly ground beans are the single biggest upgrade to home coffee.", "coffee dad him"),
  ("Hario V60 Pour-Over Starter Kit", 30, "Hario V60 pour over starter kit", "An affordable way into the craft of slow, clean pour-over coffee.", "coffee coworker"),
  ("Bodum Chambord French Press", 40, "Bodum Chambord French press", "A timeless design that brews rich coffee with zero fuss.", "coffee home housewarming"),
  ("Nespresso Vertuo Pop", 99, "Nespresso Vertuo Pop", "Café-style coffee at the touch of a button, in a compact, colourful body.", "coffee home couple housewarming"),
  ("Breville Barista Express", 700, "Breville Barista Express espresso machine", "A built-in grinder and steam wand turn the kitchen into a proper espresso bar.", "coffee cooking couple"),
  ("Tea Forte Loose Tea Sampler", 30, "Tea Forte single steeps loose tea sampler", "A beautifully packaged tour of premium teas for slow afternoons.", "tea mom her coworker"),
- ("YETI Rambler 20 oz Tumbler", 35, "YETI Rambler 20 oz tumbler", "Keeps drinks hot or cold for hours and survives just about anything.", "coffee outdoors dad him coworker"),
+ ("YETI Rambler 20 oz Tumbler", 35, "YETI Rambler 20 oz tumbler", "Keeps drinks hot or cold for hours and survives just about anything.", "coffee outdoors dad him coworker", "B0GP99ZYSH"),
  # books & reading
- ("Kindle Paperwhite", 160, "Kindle Paperwhite", "A whole library in one hand, glare-free and easy on the eyes at night.", "books mom her teens travel"),
+ ("Kindle Paperwhite", 160, "Kindle Paperwhite", "A whole library in one hand, glare-free and easy on the eyes at night.", "books mom her teens travel", "B0H961CQ8T"),
  ("Kindle Scribe", 340, "Kindle Scribe", "Read and write on the same paper-like screen — perfect for readers who take notes.", "books tech him her"),
  ("Kobo Libra Colour", 220, "Kobo Libra Colour e-reader", "A colour e-reader with page-turn buttons for comics, cookbooks and novels alike.", "books tech"),
  ("Glocusent LED Neck Reading Light", 20, "Glocusent LED neck reading light", "Hands-free light for reading in bed without waking anyone up.", "books mom her"),
@@ -30,7 +33,7 @@ P = [
  ("Dog Man Boxed Set", 60, "Dog Man boxed set Dav Pilkey", "The comic series that turns reluctant readers into bookworms.", "books kids"),
  ("Couples Question Journal", 15, "couples question journal", "Prompts that spark real conversations and new memories together.", "couple anniversary books"),
  # cooking
- ("Lodge 12\" Cast Iron Skillet", 35, "Lodge 12 inch cast iron skillet", "A pan that lasts a lifetime and gets better every time it is used.", "cooking dad mom housewarming"),
+ ("Lodge 12\" Cast Iron Skillet", 35, "Lodge 12 inch cast iron skillet", "A pan that lasts a lifetime and gets better every time it is used.", "cooking dad mom housewarming", "B00006JSUB"),
  ("Le Creuset Signature Dutch Oven (5.5 qt)", 420, "Le Creuset Signature Dutch oven 5.5 qt", "The heirloom pot for braises, bread and Sunday stews.", "cooking mom couple housewarming anniversary"),
  ("Victorinox Fibrox Pro 8\" Chef's Knife", 55, "Victorinox Fibrox Pro 8 inch chef knife", "The chef's knife pros recommend — sharp, light and great value.", "cooking him housewarming"),
  ("Shun Classic 8\" Chef's Knife", 170, "Shun Classic 8 inch chef knife", "A beautiful Japanese blade for someone who loves to cook.", "cooking him dad"),
@@ -52,15 +55,15 @@ P = [
  ("Meta Quest 3S", 300, "Meta Quest 3S", "Mixed-reality gaming and fitness without a PC.", "gaming tech teens"),
  ("Logitech G502 HERO Gaming Mouse", 50, "Logitech G502 HERO gaming mouse", "A precise, customisable mouse PC gamers swear by.", "gaming tech teens"),
  ("SteelSeries Arctis Nova 1 Headset", 60, "SteelSeries Arctis Nova 1 headset", "Comfortable, clear-sounding headset for game nights.", "gaming teens"),
- ("Catan Board Game", 50, "Catan board game", "The modern classic for family and friend game nights.", "gaming couple teens"),
- ("Ticket to Ride Board Game", 50, "Ticket to Ride board game", "Easy to learn, endlessly replayable — great for all ages.", "gaming kids couple"),
- ("Codenames", 25, "Codenames board game", "The party game that gets the whole office laughing.", "gaming coworker teens"),
+ ("Catan Board Game", 50, "Catan board game", "The modern classic for family and friend game nights.", "gaming couple teens", "B0DYK1ZH2D"),
+ ("Ticket to Ride Board Game", 50, "Ticket to Ride board game", "Easy to learn, endlessly replayable — great for all ages.", "gaming kids couple", "B0CDVHMP9S"),
+ ("Codenames", 25, "Codenames board game", "The party game that gets the whole office laughing.", "gaming coworker teens", "B0FJMQB63N"),
  ("Exploding Kittens Card Game", 20, "Exploding Kittens card game", "Fast, silly and perfect for family nights.", "gaming kids teens coworker"),
  # travel
  ("Osprey Daylite Plus Backpack", 65, "Osprey Daylite Plus backpack", "Light, comfortable and roomy enough for a full day of adventure.", "travel outdoors teens"),
  ("Apple AirTag (4 pack)", 99, "Apple AirTag 4 pack", "Never lose a suitcase, keys or backpack again.", "travel tech dad mom"),
  ("Bose QuietComfort Ultra Headphones", 430, "Bose QuietComfort Ultra headphones", "World-class noise cancelling for flights and focus time.", "travel music tech"),
- ("Sony WH-1000XM5 Headphones", 400, "Sony WH-1000XM5", "Superb sound and noise cancelling that make long trips disappear.", "travel music tech him"),
+ ("Sony WH-1000XM5 Headphones", 400, "Sony WH-1000XM5", "Superb sound and noise cancelling that make long trips disappear.", "travel music tech him", "B09XS7JWHH"),
  ("Anker MagGo Power Bank", 70, "Anker MagGo power bank", "Snaps onto the phone and keeps it alive through the busiest days.", "tech travel teens"),
  ("Trtl Travel Pillow", 50, "Trtl travel pillow", "A clever neck support that actually lets you sleep on planes.", "travel"),
  ("Bellroy Tech Kit", 60, "Bellroy Tech Kit", "Keeps cables and chargers tidy in any bag.", "travel tech him coworker"),
@@ -84,14 +87,14 @@ P = [
  ("Vitruvi Stone Diffuser", 120, "Vitruvi Stone diffuser", "A sculptural diffuser that makes the room smell like a spa.", "wellness home her"),
  ("Kitsch Satin Pillowcase", 20, "Kitsch satin pillowcase", "Gentler on hair and skin — a small luxury every night.", "wellness her teens"),
  ("Slip Silk Pillowcase", 90, "Slip silk pillowcase", "Pure mulberry silk for the ultimate beauty sleep.", "wellness her"),
- ("Hatch Restore 3 Sunrise Alarm", 170, "Hatch Restore 3", "Wakes them gently with light instead of a blaring alarm.", "wellness tech"),
+ ("Hatch Restore 3 Sunrise Alarm", 170, "Hatch Restore 3", "Wakes them gently with light instead of a blaring alarm.", "wellness tech", "B0DLLSCVZW"),
  ("Renpho Eye Massager", 60, "Renpho eye massager with heat", "Warm, gentle massage for tired eyes after screen-heavy days.", "wellness mom coworker"),
- ("Barefoot Dreams CozyChic Throw", 150, "Barefoot Dreams CozyChic throw", "The softest throw blanket — instant comfort.", "home wellness her mom"),
- ("Laneige Lip Sleeping Mask", 24, "Laneige lip sleeping mask", "The cult lip mask for soft lips by morning.", "wellness her teens"),
+ ("Barefoot Dreams CozyChic Throw", 150, "Barefoot Dreams CozyChic throw", "The softest throw blanket — instant comfort.", "home wellness her mom", "B0CBQKTWG4"),
+ ("Laneige Lip Sleeping Mask", 24, "Laneige lip sleeping mask", "The cult lip mask for soft lips by morning.", "wellness her teens", "B07XXPHQZK"),
  ("Dyson Supersonic Hair Dryer", 430, "Dyson Supersonic hair dryer", "Fast, quiet drying that is kinder to hair.", "wellness her fashion"),
  # garden & plants
- ("LEGO Botanical Flower Bouquet", 60, "LEGO Botanical flower bouquet", "A relaxing build that ends as flowers that never wilt.", "garden art her mom"),
- ("LEGO Bonsai Tree", 50, "LEGO bonsai tree", "A calm desk companion that never needs watering.", "garden art coworker him"),
+ ("LEGO Botanical Flower Bouquet", 60, "LEGO Botanical flower bouquet", "A relaxing build that ends as flowers that never wilt.", "garden art her mom", "B08G4KJGG3"),
+ ("LEGO Bonsai Tree", 50, "LEGO bonsai tree", "A calm desk companion that never needs watering.", "garden art coworker him", "B08HVXZW8X"),
  ("AeroGarden Harvest", 120, "AeroGarden Harvest", "Fresh herbs on the kitchen counter all year round.", "garden cooking tech mom"),
  ("Click & Grow Smart Garden 3", 100, "Click and Grow Smart Garden 3", "Self-watering indoor garden for basil, lettuce and more.", "garden tech housewarming"),
  ("Fiskars Ergo Trowel & Transplanter Set", 20, "Fiskars Ergo trowel transplanter set", "Comfortable, tough hand tools for every planting season.", "garden dad mom"),
@@ -110,10 +113,10 @@ P = [
  ("JBL Flip 6 Bluetooth Speaker", 130, "JBL Flip 6", "Big, waterproof sound for parties, beaches and showers.", "music tech outdoors teens"),
  ("Rocketbook Core Smart Notebook", 30, "Rocketbook Core reusable smart notebook", "Write by hand, scan to the cloud, wipe and reuse.", "tech coworker art"),
  ("CanaKit Raspberry Pi 5 Starter Kit", 100, "CanaKit Raspberry Pi 5 starter kit", "A tiny computer for endless tinkering projects.", "tech him teens"),
- ("Snap Circuits Jr.", 40, "Snap Circuits Jr SC-100", "Hands-on electronics that make learning feel like play.", "tech kids"),
+ ("Snap Circuits Jr.", 40, "Snap Circuits Jr SC-100", "Hands-on electronics that make learning feel like play.", "tech kids", "B00008BFZH"),
  # photo
  ("Fujifilm Instax Mini 12", 80, "Fujifilm Instax Mini 12", "Instant prints turn everyday moments into keepsakes.", "photo teens her"),
- ("Polaroid Now Gen 2", 120, "Polaroid Now Gen 2 instant camera", "Classic Polaroid charm with modern autofocus.", "photo couple her"),
+ ("Polaroid Now Gen 2", 120, "Polaroid Now Gen 2 instant camera", "Classic Polaroid charm with modern autofocus.", "photo couple her", "B0DCHGYTV7"),
  ("GoPro HERO13 Black", 400, "GoPro HERO13 Black", "Waterproof action camera for every adventure.", "photo travel outdoors him"),
  ("Aura Carver Digital Photo Frame", 150, "Aura Carver digital photo frame", "Family can send photos straight to the frame from their phones.", "photo mom dad"),
  ("VTech KidiZoom Camera Pix Plus", 50, "VTech KidiZoom Camera Pix Plus", "A sturdy first camera made for little hands.", "photo kids"),
@@ -124,7 +127,7 @@ P = [
  ("Cricut Joy", 130, "Cricut Joy", "Cuts labels, cards and decals for endless DIY projects.", "art tech mom her"),
  ("Paint by Numbers Kit for Adults", 20, "paint by numbers kit for adults", "A relaxing evening project with a frame-worthy result.", "art mom coworker"),
  ("Polymer Clay Starter Kit", 20, "polymer clay starter kit", "Make jewellery, charms and figurines at home.", "art kids teens"),
- ("LEGO Classic Large Creative Brick Box", 60, "LEGO Classic large creative brick box", "Hundreds of bricks for open-ended building.", "kids art"),
+ ("LEGO Classic Large Creative Brick Box", 60, "LEGO Classic large creative brick box", "Hundreds of bricks for open-ended building.", "kids art", "B00NHQF6MG"),
  ("Custom Star Map Print", 40, "custom star map print", "The night sky from the date they met — framed.", "couple anniversary art"),
  ("Custom Pet Portrait", 40, "custom pet portrait", "Their furry best friend, turned into art.", "pets art"),
  # music
@@ -148,7 +151,7 @@ P = [
  ("SodaStream Terra", 100, "SodaStream Terra", "Fizzy water on tap — no more lugging bottles.", "drinks home housewarming"),
  # fashion & accessories
  ("Ray-Ban Classic Wayfarer", 170, "Ray-Ban Wayfarer classic", "Timeless sunglasses that suit almost everyone.", "fashion him her travel"),
- ("Bellroy Slim Sleeve Wallet", 90, "Bellroy Slim Sleeve wallet", "A slim leather wallet that ends the bulging back pocket.", "fashion him dad"),
+ ("Bellroy Slim Sleeve Wallet", 90, "Bellroy Slim Sleeve wallet", "A slim leather wallet that ends the bulging back pocket.", "fashion him dad", "B07NVNGJJ1"),
  ("Carhartt Acrylic Watch Hat", 20, "Carhartt acrylic watch hat", "The classic, warm beanie that goes with everything.", "fashion him dad outdoors"),
  ("Timex Weekender Watch", 50, "Timex Weekender watch", "A clean, classic everyday watch at a friendly price.", "fashion him teens"),
  ("Kendra Scott Elisa Pendant Necklace", 55, "Kendra Scott Elisa pendant necklace", "A delicate everyday necklace she will wear constantly.", "fashion her mom anniversary"),
@@ -161,13 +164,13 @@ P = [
  ("Solo Stove Ranger 2.0 Fire Pit", 230, "Solo Stove Ranger 2.0", "A nearly smokeless fire pit for back-yard evenings.", "outdoors dad home"),
  ("ENO DoubleNest Hammock", 70, "ENO DoubleNest hammock", "Sets up between two trees in minutes for instant relaxation.", "outdoors travel teens"),
  ("Black Diamond Spot 400 Headlamp", 50, "Black Diamond Spot 400 headlamp", "A bright, reliable headlamp for trails and camp.", "outdoors"),
- ("Leatherman Wave+ Multi-Tool", 120, "Leatherman Wave Plus", "Seventeen tools in one pocket-sized lifesaver.", "outdoors dad him"),
+ ("Leatherman Wave+ Multi-Tool", 120, "Leatherman Wave Plus", "Seventeen tools in one pocket-sized lifesaver.", "outdoors dad him", "B079MJBP21"),
  ("Celestron Nature DX 8x42 Binoculars", 110, "Celestron Nature DX 8x42 binoculars", "Crisp views for birdwatching and hikes.", "outdoors dad mom"),
  ("Ugly Stik GX2 Spinning Combo", 50, "Ugly Stik GX2 spinning combo", "A tough, trusted rod-and-reel combo for any angler.", "outdoors dad him"),
  ("Titleist Pro V1 Golf Balls (12)", 55, "Titleist Pro V1 golf balls", "The ball most golfers would buy if someone else was paying.", "outdoors dad him"),
  ("Bushnell Tour V6 Golf Rangefinder", 300, "Bushnell Tour V6 rangefinder", "Exact distances to the flag for a lower score.", "outdoors dad him"),
  # kids
- ("Magna-Tiles 32-Piece Set", 50, "Magna-Tiles 32 piece set", "Magnetic tiles that keep kids building for hours.", "kids"),
+ ("Magna-Tiles 32-Piece Set", 50, "Magna-Tiles 32 piece set", "Magnetic tiles that keep kids building for hours.", "kids", "B000CBSNKQ"),
  ("Melissa & Doug Wooden Building Blocks", 25, "Melissa and Doug wooden building blocks", "Classic blocks for imaginative play.", "kids"),
  ("Micro Kickboard Maxi Scooter", 140, "Micro Kickboard Maxi scooter", "A smooth, lean-to-steer scooter kids love.", "kids outdoors"),
  ("Squishmallows 16\" Plush", 20, "Squishmallows 16 inch", "The ultra-soft plush everyone is collecting.", "kids teens"),

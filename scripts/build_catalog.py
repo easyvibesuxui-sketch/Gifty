@@ -11,6 +11,8 @@ Reads data/products.py and writes:
                                    as HTML (PGRID block) so crawlers see it, + FAQPage JSON-LD (FAQLD)
   public/blog-*.html (BLOGMETA)    share tags + BlogPosting/BreadcrumbList JSON-LD, plus FAQPage JSON-LD
                                    when the post has a <details> FAQ between <!-- FAQ:START/END --> markers
+  public/blog-*.html (TOPPICKS)    Amazon disclosure + "Our top picks" box (TOP_PICKS) in posts with the markers
+  public/index.html (SEASON)       the seasonal strip (SEASON), also shown on the guides in SEASON["pages"]
   public/llms.txt                  site summary for AI assistants (llmstxt.org)
   every public/**/*.html           gets the AdSense Auto ads script if it is missing
 
@@ -50,10 +52,68 @@ FAVICON_LINKS = ('<link rel="icon" href="/favicon.ico" sizes="48x48">\n'
 sys.path.insert(0, str(ROOT / "data"))
 from products import P  # noqa: E402
 
+# Rows are (name, price, q, why, tags) plus an optional 6th field: the Amazon ASIN.
+# With an ASIN the product links to amazon.com/dp/ASIN instead of a search.
 PRODUCTS = [
-    {"name": n, "price": p, "q": q, "why": w, "tags": t.split()}
-    for (n, p, q, w, t) in P
+    {"name": r[0], "price": r[1], "q": r[2], "why": r[3], "tags": r[4].split(),
+     "asin": r[5] if len(r) > 5 else None}
+    for r in P
 ]
+for _p in PRODUCTS:
+    if _p["asin"] is not None and not re.fullmatch(r"[A-Z0-9]{10}", _p["asin"]):
+        sys.exit(f"{_p['name']}: bad ASIN {_p['asin']!r}")
+
+# Amazon's Associates rules allow exact prices only from its API (refreshed within 24 h),
+# so pages show a price band instead. The approximate number stays internal (filters, AI budget).
+BANDS = [(25, "Under $25"), (50, "$25 to $50"), (100, "$50 to $100"), (None, "Over $100")]
+CTA = "Check price on Amazon"
+
+
+def band(price):
+    for top, label in BANDS:
+        if top is None or price <= top:
+            return label
+
+
+def price_span(lo, hi):
+    """Price range of a list in band words (for descriptions), e.g. 'from under $25 to over $100'."""
+    ceil = lambda x: next((t for t, _ in BANDS if t and x <= t), None)
+    if hi <= 100:
+        return f"all under ${ceil(hi)}"
+    if lo > 100:
+        return "all over $100"
+    if lo <= 50:
+        return f"from under ${ceil(lo)} to over $100"
+    return "from about $100 up"
+
+# Top picks box (3 items right under the H1) and Amazon product links (/dp/ASIN) on the priority pages.
+# Keys are guide slugs or Journal post file stems; the posts carry <!-- TOPPICKS:START/END --> markers.
+TOP_PICKS = {
+    "for-dad": ["Leatherman Wave+ Multi-Tool", "YETI Rambler 20 oz Tumbler", "Ember Mug 2 (10 oz)"],
+    "for-her": ["Kindle Paperwhite", "Barefoot Dreams CozyChic Throw", "Laneige Lip Sleeping Mask"],
+    "for-him": ["Sony WH-1000XM5 Headphones", "AeroPress Original Coffee Maker", "Leatherman Wave+ Multi-Tool"],
+    "for-couples": ["Catan Board Game", "Ticket to Ride Board Game", "Polaroid Now Gen 2"],
+    "for-coworkers": ["LEGO Bonsai Tree", "Codenames", "YETI Rambler 20 oz Tumbler"],
+    "under-50": ["Lodge 12\" Cast Iron Skillet", "AeroPress Original Coffee Maker", "LEGO Bonsai Tree"],
+    "for-kids": ["Magna-Tiles 32-Piece Set", "LEGO Classic Large Creative Brick Box", "Snap Circuits Jr."],
+    "blog-valentines-day-gifts-for-him": ["AeroPress Original Coffee Maker", "Bellroy Slim Sleeve Wallet",
+                                          "Sony WH-1000XM5 Headphones"],
+    "blog-birthday-gifts-right-after-christmas": ["Hatch Restore 3 Sunrise Alarm", "LEGO Botanical Flower Bouquet",
+                                                  "Barefoot Dreams CozyChic Throw"],
+}
+
+# Seasonal strip: ONE place to change it (e.g. switch to Easter on 15 February).
+# pages = guide slugs that show it; the homepage always shows it (<!-- SEASON:START/END --> in index.html).
+SEASON = {
+    "title": "Valentine's picks",
+    "links": [("/blog-valentines-day-gifts-for-her", "Valentine's gifts for her"),
+              ("/blog-valentines-day-gifts-for-him", "Valentine's gifts for him"),
+              ("/gifts/for-couples", "Gifts for couples"),
+              ("/gifts/under-50", "Gifts under $50")],
+    "pages": ["for-her", "for-him", "for-couples"],
+}
+
+DISCLOSURE = "As an Amazon Associate we earn from qualifying purchases."
 
 # slug, group, label (used in "Gifts for …"), selector, title, intro
 GUIDES = [
@@ -213,6 +273,15 @@ def amz(q):
     return f"https://www.amazon.com/s?k={quote_plus(q)}&tag={AMZ_TAG}"
 
 
+def dp(asin):
+    return f"https://www.amazon.com/dp/{asin}?tag={AMZ_TAG}"
+
+
+def link(p):
+    """Product page when the ASIN is known and checked, otherwise an Amazon search."""
+    return dp(p["asin"]) if p.get("asin") else amz(p["q"])
+
+
 def e(s):
     return html.escape(str(s), quote=True)
 
@@ -243,10 +312,10 @@ EXTRA_CSS = """
 .gcard-cat{font-size:.64rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--blaze);margin-bottom:9px}
 .gcard-nm{font-family:var(--serif);font-size:1.32rem;line-height:1.12;margin-bottom:9px}
 .gcard-ds{font-size:.86rem;opacity:.68;line-height:1.65;flex:1;margin-bottom:16px}
-.gcard-ft{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.gcard-pr{font-family:var(--serif);font-size:1.4rem;color:var(--butter)}
+.gcard-ft{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.gcard-pr{font-family:var(--serif);font-size:1.2rem;color:var(--butter);white-space:nowrap}
 .gcard:hover .gcard-pr{color:var(--blaze)}
-.gcard-go{font-size:.78rem;font-weight:600;opacity:.75}
+.gcard-go{font-size:.78rem;font-weight:600;opacity:.75;white-space:nowrap}
 .gcard.hide{display:none}
 .note{font-size:.78rem;color:var(--cream-45);margin-top:22px}
 .related{display:flex;flex-wrap:wrap;gap:8px}
@@ -263,7 +332,32 @@ EXTRA_CSS = """
 .hub small{display:block;font-family:var(--sans);font-size:.75rem;opacity:.55;margin-top:4px}
 .hub svg{flex:none;color:var(--blaze)}
 @media(max-width:560px){nav{padding:0 16px}.nav-links{gap:13px}.nav-links a{font-size:.78rem}.logo{font-size:1.45rem}.nav-links li:first-child{display:none}}
+.season{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 30px}
+.season-t{font-size:.66rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--blaze);margin-right:8px}
 """
+
+# Shared by the guides (via EXTRA_CSS) and the Journal posts that have a top-picks box
+# (inserted into their <head> by top_picks_posts()).
+TOPPICKS_CSS = """
+/* ── Amazon disclosure + top picks box ── */
+.aff{font-size:.82rem;color:var(--cream-70);line-height:1.6;margin:14px 0 0}
+.tp{background:var(--cocoa-soft);border-radius:26px;padding:clamp(20px,3vw,30px);margin:0 0 30px}
+.tp-h{font-family:var(--serif);font-size:clamp(1.4rem,2.6vw,1.9rem);font-weight:400;line-height:1.1;margin:0 0 18px;letter-spacing:-.01em;color:var(--cream)}
+.tp-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tp-it{display:flex;gap:14px;align-items:flex-start;background:var(--cocoa);border-radius:20px;padding:18px;margin:0}
+.tp-ic{flex:none;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--blaze);color:var(--cream)}
+.tp-it:nth-child(2) .tp-ic{background:var(--lilac);color:var(--ink)}
+.tp-it:nth-child(3) .tp-ic{background:var(--butter);color:var(--ink)}
+.tp-bd{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px}
+.tp-nm{font-family:var(--serif);font-size:1.2rem;line-height:1.15;color:var(--cream)}
+.tp-ds{font-size:.84rem;color:var(--cream-70);line-height:1.6;margin:0}
+.tp-ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:4px}
+.tp-pr{font-size:.78rem;font-weight:600;letter-spacing:.03em;color:var(--butter)}
+.tp-go{font-size:.82rem;font-weight:600;color:var(--cream);text-decoration:none;border-bottom:1.5px solid var(--blaze);padding-bottom:1px}
+.tp-go:hover,.tp-go:focus-visible{color:var(--blaze)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+"""
+EXTRA_CSS += TOPPICKS_CSS
 
 NAV = """<nav id="nav">
   <a href="/" class="logo">Gifty</a>
@@ -373,22 +467,58 @@ def page(title, desc, path, body, now=False, jsonld=None):
 
 def card(p):
     k = kind(p)
-    return f"""<a class="gcard rv" data-price="{p['price']}" href="{e(amz(p['q']))}" target="_blank" rel="sponsored nofollow noopener">
+    return f"""<a class="gcard rv" data-price="{p['price']}" href="{e(link(p))}" target="_blank" rel="sponsored nofollow noopener">
   <div class="gcard-top">{icon(k)}</div>
   <div class="gcard-bd">
     <div class="gcard-cat">{e(LABELS.get(k, 'Gift'))}</div>
     <div class="gcard-nm">{e(p['name'])}</div>
     <div class="gcard-ds">{e(p['why'])}</div>
-    <div class="gcard-ft"><div class="gcard-pr">~${p['price']}</div><div class="gcard-go">View on Amazon &rarr;</div></div>
+    <div class="gcard-ft"><div class="gcard-pr">{e(band(p['price']))}</div><div class="gcard-go">{CTA} &rarr;</div></div>
   </div></a>"""
 
 
+def disclosure():
+    return f'<p class="aff">{DISCLOSURE}</p>'
+
+
+def top_picks(key):
+    """The 'Our top picks' box for a priority page ('' if the page has none)."""
+    names = TOP_PICKS.get(key)
+    if not names:
+        return ""
+    byname = {p["name"]: p for p in PRODUCTS}
+    missing = [n for n in names if n not in byname]
+    if missing:
+        sys.exit(f"TOP_PICKS[{key}]: unknown products {missing}")
+    items = []
+    for n in names:
+        p = byname[n]
+        items.append(
+            f'<li class="tp-it"><span class="tp-ic">{icon(kind(p), 26)}</span><div class="tp-bd">'
+            f'<div class="tp-nm">{e(p["name"])}</div><p class="tp-ds">{e(p["why"])}</p>'
+            f'<div class="tp-ft"><span class="tp-pr">{e(band(p["price"]))}</span>'
+            f'<a class="tp-go" href="{e(link(p))}" target="_blank" rel="sponsored nofollow noopener">'
+            f'{CTA}<span class="vh"> for {e(p["name"])}</span> &rarr;</a></div></div></li>')
+    return (f'<section class="tp" aria-labelledby="tp-{e(key)}"><h2 class="tp-h" id="tp-{e(key)}">Our top picks</h2>'
+            f'<ol class="tp-list">{"".join(items)}</ol></section>')
+
+
+def season_strip(key=None):
+    """Seasonal links (SEASON). Guides pass their slug; the homepage calls it without one."""
+    if key is not None and key not in SEASON["pages"]:
+        return ""
+    pills = "".join(f'<a class="pill" href="{e(u)}">{e(t)}</a>' for u, t in SEASON["links"] if u != f"/gifts/{key}")
+    # a div, not <nav>: the site CSS styles every <nav> as the fixed top bar
+    return (f'<div class="season" role="navigation" aria-label="{e(SEASON["title"])}"><span class="season-t">{e(SEASON["title"])}</span>'
+            f'{pills}</div>')
+
+
 # Per-guide meta descriptions that replace the template (matched to Search Console queries).
-# {n} = number of products, {lo}/{hi} = price range, so the numbers stay true.
+# {n} = number of products, {span} = price range in band words (price_span), so they stay true.
 DESC_OVERRIDES = {
-    "for-dad": "{n} unique gift ideas for dad, from ${lo} to ${hi}: gifts for a father who loves coffee, "
+    "for-dad": "{n} unique gift ideas for dad, {span}: gifts for a father who loves coffee, "
                "weekend projects or the outdoors. Things dads actually use, not another novelty mug.",
-    "for-her": "{n} gift ideas for her, from ${lo} to ${hi}, for girlfriends, wives, sisters and friends. "
+    "for-her": "{n} gift ideas for her, {span}, for girlfriends, wives, sisters and friends. "
                "Cosy, beautiful and genuinely useful picks, sorted by budget.",
 }
 
@@ -402,7 +532,7 @@ def guide_page(g, items, counts):
     path = f"/gifts/{slug}"
     h1_word = title.split(" ", 1)
     h1 = f"{e(h1_word[0])} <em>{e(h1_word[1])}</em>" if len(h1_word) == 2 else e(title)
-    bands = [(0, 25, "Under $25"), (26, 50, "$25–50"), (51, 100, "$50–100"), (101, 99999, "$100+")]
+    bands = [(0, 25, "Under $25"), (26, 50, "$25 to $50"), (51, 100, "$50 to $100"), (101, 99999, "Over $100")]
     rail = ['<button class="rf on" data-min="0" data-max="99999" aria-pressed="true">All prices</button>']
     if group != "budget":
         for lo, hi, lab in bands:
@@ -412,24 +542,28 @@ def guide_page(g, items, counts):
     rel = "".join(f'<a class="pill" href="/gifts/{x[0]}">{e(x[4])}<small>{counts[x[0]]}</small></a>' for x in related)
     lo = min(p["price"] for p in items)
     hi = max(p["price"] for p in items)
+    span = price_span(lo, hi)
     if slug in DESC_OVERRIDES:
-        desc = DESC_OVERRIDES[slug].format(n=len(items), lo=lo, hi=hi)
+        desc = DESC_OVERRIDES[slug].format(n=len(items), span=span)
     else:
-        desc = f"{len(items)} hand-picked {title.lower()} for {YEAR}, from ${lo} to ${hi}. {intro}"[:300]
+        desc = f"{len(items)} hand-picked {title.lower()} for {YEAR}, {span}. {intro}"[:300]
     body = f"""<header class="phead">
   <div class="kicker">Gift guide &middot; {len(items)} ideas</div>
   <h1>{h1}</h1>
   <p class="sub">{e(intro)}</p>
+  {disclosure()}
 </header>
 <main id="main">
 <div class="wrap wide">
+  {top_picks(slug)}
+  {season_strip(slug)}
   <div class="ask rv"><p><b>Shopping for someone specific?</b> Describe them and Gifty's AI picks gifts in seconds.</p>
     <a class="btn btn-fill" href="/#finder">Ask Gifty &rarr;</a></div>
   {'<div class="rail">' + ''.join(rail) + '</div>' if len(rail) > 2 else ''}
   <div class="ggrid">
 {chr(10).join(card(p) for p in items)}
   </div>
-  <p class="note">Prices are approximate and change often — check Amazon for today's price. Links are affiliate links.</p>
+  <p class="note">Price bands are a rough guide; Amazon shows today's price. Links are affiliate links.</p>
   <h2 class="sec-t">More gift guides</h2>
   <div class="related">{rel}<a class="pill" href="/gifts/">All gift guides</a></div>
 </div>
@@ -465,6 +599,7 @@ def editorial_page(ed):
   <div class="kicker">{year} gift guide &middot; {len(allp)} ideas</div>
   <h1>{h1}</h1>
   <p class="sub">{e(intro)}</p>
+  {disclosure()}
 </header>
 <main id="main">
 <div class="wrap wide">
@@ -472,7 +607,7 @@ def editorial_page(ed):
     <a class="btn btn-fill" href="/#finder">Ask Gifty &rarr;</a></div>
   <div class="related">{toc}</div>
   {chr(10).join(blocks)}
-  <p class="note">Prices are approximate and change often — check Amazon for today's price and delivery dates. Links are affiliate links.</p>
+  <p class="note">Price bands are a rough guide; Amazon shows today's price and delivery dates. Links are affiliate links.</p>
   <h2 class="sec-t">More gift guides</h2>
   <div class="related">{others}<a class="pill" href="/gifts/">All gift guides</a></div>
 </div>
@@ -531,23 +666,31 @@ def homepage():
         if tags & {"him", "dad"}: f.append("him")
         k = kind(p)
         rows.append({"i": icon(k, 64), "tag": badge, "cat": LABELS.get(k, "Gift"), "nm": p["name"],
-                     "ds": p["why"], "pr": f"~${p['price']}", "t": f, "q": p["q"]})
+                     "ds": p["why"], "pr": band(p["price"]), "t": f, "u": link(p)})
     idx = PUBLIC / "index.html"
     src = idx.read_text()
     # Same markup renderProd() writes, so crawlers and no-JS visitors see the picks too;
     # the script replaces it on load (no "rv" here, so nothing starts hidden).
     tag = lambda r: '<span class="card-tag">' + e(r["tag"]) + "</span>" if r["tag"] else ""
     cards = "".join(
-        f'\n<a class="card" target="_blank" rel="sponsored noopener" href="{e(amz(r["q"]))}">'
+        f'\n<a class="card" target="_blank" rel="sponsored nofollow noopener" href="{e(r["u"])}">'
         f'<div class="card-top">{tag(r)}{r["i"]}</div>'
         f'<div class="card-bd"><div class="card-cat">{e(r["cat"])}</div><div class="card-nm">{e(r["nm"])}</div>'
         f'<div class="card-ds">{e(r["ds"])}</div><div class="card-ft"><div class="card-pr">{e(r["pr"])}</div>'
-        f'<div class="card-go">View &rarr;</div></div></div></a>' for r in rows)
+        f'<div class="card-go">{CTA} &rarr;</div></div></div></a>' for r in rows)
     src, n = re.subn(r"<!-- PGRID:START.*?<!-- PGRID:END -->",
                      lambda _: "<!-- PGRID:START (generated by scripts/build_catalog.py) -->" + cards + "\n<!-- PGRID:END -->",
                      src, flags=re.S)
     if n != 1:
         sys.exit("index.html: PGRID:START/PGRID:END markers not found")
+    strip = "".join(f'<a class="rf" href="{e(u)}">{e(t)}</a>' for u, t in SEASON["links"])
+    src, n = re.subn(r"<!-- SEASON:START.*?<!-- SEASON:END -->",
+                     lambda _: ("<!-- SEASON:START (generated by scripts/build_catalog.py from SEASON) -->\n"
+                                f'<div class="rail season-strip" role="navigation" aria-label="{e(SEASON["title"])}">'
+                                f'<span class="season-t">{e(SEASON["title"])}</span>{strip}</div>\n<!-- SEASON:END -->'),
+                     src, flags=re.S)
+    if n != 1:
+        sys.exit("index.html: SEASON:START/SEASON:END markers not found")
     src = re.sub(r"catalogue of \d+ hand-picked products", f"catalogue of {len(PRODUCTS)} hand-picked products", src)
     src = re.sub(r"Browse \d+\+? hand-picked gifts", f"Browse {len(PRODUCTS)} hand-picked gifts", src)
     src = faq_ld(src)
@@ -586,12 +729,82 @@ def faq_ld(src):
     return src
 
 
+def not_found_page():
+    """public/404.html: Cloudflare Pages serves it with status 404 for unknown paths
+    (without it, Pages treats the site as a single-page app and answers every path with index.html + 200)."""
+    tiles = "".join(f'<a class="hub" href="/gifts/{slug}">{icon("gift", 30)}<span>{e(label)}</span></a>'
+                    for slug, label in FOOTER_GUIDES[:6])
+    body = f"""<header class="phead">
+  <div class="kicker">Error 404 &middot; Page not found</div>
+  <h1>This page has <em>wandered off.</em></h1>
+  <p class="sub">The link may be old or mistyped. Start again from the homepage, browse a gift guide,
+    or describe the person and let Gifty's AI find ideas for them.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:28px">
+    <a class="btn btn-fill" href="/">Go to the homepage &rarr;</a>
+    <a class="btn btn-out" href="/gifts/">Browse all gift guides</a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap wide">
+  <h2 class="sec-t" style="margin-top:0">Popular gift guides</h2>
+  <div class="hubgrid">{tiles}</div>
+</div>
+</main>"""
+    src = page("Page not found — Gifty", "This page does not exist. Find gift ideas on Gifty instead.", "/404", body)
+    src = src.replace(ADSENSE + "\n", "")
+    src = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex">', src)
+    src = re.sub(r'<meta property="og:[^>]*>\n', "", src)
+    return src
+
+
+def top_picks_posts():
+    """Journal posts with <!-- TOPPICKS:START/END --> markers get the disclosure + 'Our top picks' box
+    from TOP_PICKS, the box CSS in <head>, and product links (/dp/ASIN) for those picks in the text."""
+    changed = 0
+    for f in sorted(PUBLIC.glob("blog-*.html")):
+        s = f.read_text()
+        if "<!-- TOPPICKS:START" not in s:
+            continue
+        if f.stem not in TOP_PICKS:
+            sys.exit(f"{f.name}: has TOPPICKS markers but no TOP_PICKS entry")
+        block = ("<!-- TOPPICKS:START (generated by scripts/build_catalog.py from TOP_PICKS, do not edit) -->\n"
+                 f'<div class="tp-wrap">{disclosure()}\n{top_picks(f.stem)}</div>\n<!-- TOPPICKS:END -->')
+        new = re.sub(r"<!-- TOPPICKS:START.*?<!-- TOPPICKS:END -->", lambda _: block, s, flags=re.S)
+        css = f"<style>/* TOPPICKS-CSS */{TOPPICKS_CSS}.tp-wrap .aff{{margin:0 0 14px}}</style>"
+        if "/* TOPPICKS-CSS */" in new:  # refresh the copy so CSS edits reach the posts
+            new = re.sub(r"<style>/\* TOPPICKS-CSS \*/.*?</style>", lambda _: css, new, count=1, flags=re.S)
+        else:
+            new = new.replace("</head>", css + "\n</head>", 1)
+        byname = {p["name"]: p for p in PRODUCTS}
+        for n in TOP_PICKS[f.stem]:
+            p = byname[n]
+            if p["asin"]:
+                new = re.sub(r'href="https://www\.amazon\.com/s\?k=[^"]*"(?=[^>]*>\s*<strong>' + re.escape(e(n)) + "</strong>)",
+                             f'href="{e(link(p))}"', new)
+        if new != s:
+            f.write_text(new)
+            changed += 1
+    return changed
+
+
+def check_disclosure():
+    """Every Journal post needs the Amazon disclosure above its first Amazon link."""
+    bad = []
+    for f in sorted(PUBLIC.glob("blog-*.html")):
+        s = f.read_text()
+        body = s[s.find("<body"):]
+        d, a = body.find(DISCLOSURE), body.find("amazon.com/")
+        if d == -1 or (a != -1 and a < d):
+            bad.append(f.name)
+    return bad
+
+
 def ensure_adsense():
     """Put the AdSense Auto ads script in every page that lacks it (hand-written pages, new Journal posts)."""
     changed = 0
     for f in sorted(PUBLIC.rglob("*.html")):
         s = f.read_text()
-        if "adsbygoogle.js" in s or "</head>" not in s:
+        if "adsbygoogle.js" in s or "</head>" not in s or f.name == "404.html":
             continue
         c = re.search(r'<link rel="canonical" href="[^"]*">', s)
         new = s.replace(c.group(0), c.group(0) + "\n" + ADSENSE, 1) if c else s.replace("</head>", ADSENSE + "\n</head>", 1)
@@ -638,10 +851,11 @@ def llms_txt():
     lines = [
         "# Gifty (askgifty.com)", "",
         f"> Gifty is a free AI gift finder. Describe the person you are shopping for (hobbies, occasion, budget) "
-        f"and it suggests four real gifts with approximate prices and Amazon links. No account needed. "
+        f"and it suggests four real gifts with a price band and an Amazon link for each. No account needed. "
         f"Every idea comes from a hand-picked catalogue of {len(PRODUCTS)} products, also browsable as gift guides.", "",
         "- Made by Nodari Khomeriki (https://www.khomeriki.design/).",
-        "- Prices are approximate (\"~$40\") and change often; links are Amazon affiliate links (tag " + AMZ_TAG + ").",
+        "- Gifts show a price band (" + ", ".join(label for _, label in BANDS) + "), not a price; "
+        "links are Amazon affiliate links (tag " + AMZ_TAG + ").",
         "- The AI gift finder is at https://askgifty.com/ (search box in the hero); the API is POST /api/gift {\"q\": \"...\"}.", "",
         "## Gift guides", "",
         f"- [All gift guides]({SITE}/gifts/): every guide by person, interest, budget and occasion",
@@ -680,6 +894,8 @@ def sitemap():
     urls = []
     for f in sorted(PUBLIC.rglob("*.html")):
         rel = f.relative_to(PUBLIC).as_posix()[:-5]
+        if rel == "404":
+            continue  # error page, noindex
         if rel == "index":
             path, pri = "/", "1.0"
         elif rel.endswith("/index"):
@@ -780,16 +996,22 @@ def main():
     for ed in EDITORIALS:
         (out / f"{ed[0]}.html").write_text(editorial_page(ed))
     (out / "index.html").write_text(hub_page(counts))
+    (PUBLIC / "404.html").write_text(not_found_page())
     (PUBLIC / "data").mkdir(exist_ok=True)
     (PUBLIC / "data" / "products.json").write_text(json.dumps(
-        [{**p, "url": amz(p["q"])} for p in PRODUCTS], ensure_ascii=False, indent=1))
+        [{**{k: v for k, v in p.items() if k != "asin" or v}, "url": link(p)} for p in PRODUCTS],
+        ensure_ascii=False, indent=1))
     (ROOT / "lib").mkdir(exist_ok=True)
-    compact = [[i, p["name"], p["price"], p["q"], " ".join(p["tags"]), p["why"]] for i, p in enumerate(PRODUCTS)]
+    compact = [[i, p["name"], p["price"], p["q"], " ".join(p["tags"]), p["why"]] + ([p["asin"]] if p["asin"] else [])
+               for i, p in enumerate(PRODUCTS)]
     (ROOT / "lib" / "catalog.js").write_text(
         "// GENERATED by scripts/build_catalog.py from data/products.py — do not edit.\n"
-        "// [id, name, approx USD price, Amazon search query, tags, why]\n"
+        "// [id, name, approx USD price, Amazon search query, tags, why, ASIN (optional)]\n"
         "export default " + json.dumps(compact, ensure_ascii=False) + ";\n")
     homepage()
+    tp = top_picks_posts()
+    if tp:
+        print(f"top picks box updated in {tp} post(s)")
     a = ensure_adsense()
     if a:
         print(f"AdSense script added to {a} page(s)")
@@ -804,6 +1026,9 @@ def main():
     if b:
         print(f"blog meta updated in {b} post(s)")
     n = sitemap()
+    missing = check_disclosure()
+    if missing:
+        print("WARNING: no Amazon disclosure above the first Amazon link in: " + ", ".join(missing))
     print(f"{len(PRODUCTS)} products, {len(GUIDES)} guides, sitemap {n} urls")
     for g in GUIDES:
         print(f"  /gifts/{g[0]:<22} {counts[g[0]]}")

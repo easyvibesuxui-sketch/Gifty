@@ -1,9 +1,9 @@
 # Gifty (askgifty.com)
 
-> Gifty is a free AI gift finder. Describe the person you are shopping for (hobbies, occasion, budget) and it suggests four real gifts with approximate prices and Amazon links. No account needed. Every idea comes from a hand-picked catalogue of 189 products, also browsable as gift guides.
+> Gifty is a free AI gift finder. Describe the person you are shopping for (hobbies, occasion, budget) and it suggests four real gifts with a price band and an Amazon link for each. No account needed. Every idea comes from a hand-picked catalogue of 189 products, also browsable as gift guides.
 
 - Made by Nodari Khomeriki (https://www.khomeriki.design/).
-- Prices are approximate ("~$40") and change often; links are Amazon affiliate links (tag nathan120e-20).
+- Gifts show a price band (Under $25, $25 to $50, $50 to $100, Over $100), not a price; links are Amazon affiliate links (tag nathan120e-20).
 - The AI gift finder is at https://askgifty.com/ (search box in the hero); the API is POST /api/gift {"q": "..."}.
 
 ## Gift guides

@@ -74,8 +74,22 @@ and zone `askgifty.com` (`b20d80f8e5802e9ce1cd4eb37c1f37df`: DNS, Email Routing,
   sections list products by exact name; the build fails on unknown names.
 - The homepage "Curated right now" grid is generated too: `HOMEPAGE_PICKS` → the
   `/* PROD:START */ … /* PROD:END */` block in `public/index.html` (don't hand-edit that block).
-- Products are real, well-known items; prices are approximate (shown as "~$40").
-  Links are Amazon searches with `tag=nathan120e-20` (no PA-API yet — it needs 3 sales first).
+- Products are real, well-known items. **Never show a price next to an Amazon link** (Associates rules:
+  prices only from Amazon's API, refreshed within 24 h). Pages show a band — "Under $25", "$25 to $50",
+  "$50 to $100", "Over $100" (`BANDS`/`band()` in the build, `band()` in gift.js) — and the CTA
+  "Check price on Amazon". The approximate price in `data/products.py` stays internal (band, filters, AI budget).
+- Links are Amazon searches with `tag=nathan120e-20` (no PA-API yet — it needs 3 sales first), except
+  products with the optional 6th field `asin`: they link to `amazon.com/dp/ASIN?tag=…` everywhere (guides,
+  homepage, AI answers). Only add an ASIN after opening its /dp/ page and seeing the same product title.
+- Every Amazon link: `rel="sponsored nofollow noopener"`, and the line "As an Amazon Associate we earn
+  from qualifying purchases." above the first Amazon link (guides: under the intro; Journal posts: after
+  the intro paragraphs, or in the TOPPICKS block). The build warns about posts missing it.
+- `TOP_PICKS` (build script): the "Our top picks" box (3 items, under the H1) on priority guides and on
+  Journal posts that carry `<!-- TOPPICKS:START/END -->` markers.
+- `SEASON` (build script): the seasonal strip ("Valentine's picks") on the homepage (`<!-- SEASON -->` block)
+  and on the guides in `SEASON["pages"]`. Change it in that one place (Easter after 15 February).
+- `public/404.html` is generated (noindex, no ads). Without it Cloudflare Pages treats the site as a SPA
+  and answers unknown paths with the homepage + 200.
 - AI search uses this catalogue (see Gemini below). Next: more products; real product
   images once PA-API is available.
 
@@ -158,11 +172,11 @@ Google's 503 UNAVAILABLE / 429 RESOURCE_EXHAUSTED are common (Nov 2026); the fal
 response carries `detail` (model + status only) so failures are visible without logs. `thinkingLevel: LOW`, `responseMimeType: application/json`.
 Override the model with a `GEMINI_MODEL` env var.
 - Successful answers are kept in the edge cache (`caches.default`) for 24h, keyed
-  on the normalised query — response header `X-Cache: HIT|MISS`. Bump the version (now `/v5`) in the
+  on the normalised query — response header `X-Cache: HIT|MISS`. Bump the version (now `/v6`) in the
   cache key after changing the prompt.
 - Gemini picks from **our catalogue** (`lib/catalog.js`, generated from `data/products.py`):
   the prompt lists `id|name|$price|tags`, Gemini returns ids (+ at most one outside product),
-  the server maps ids to our names/prices/Amazon queries. A budget in the query ("under $50",
+  the server maps ids to our names/price bands/Amazon queries (+ `asin` when the catalogue has one). A budget in the query ("under $50",
   "50 dollars") is parsed server-side: over-budget items are removed from the prompt and the answer.
 - If every model fails it returns 200 with `fallback: true` and 4 keyword-matched catalogue picks
   (`catalogPicks`, word → tag map `SYNONYMS`); the reasons go to `console.error`.

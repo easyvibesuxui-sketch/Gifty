@@ -46,6 +46,16 @@ function budgetOf(q) {
 }
 const fits = (c, budget) => !budget || c[2] <= budget * 1.1;
 
+// Amazon's Associates rules allow exact prices only from its own API, so answers carry a
+// price band (same bands as scripts/build_catalog.py). The number itself stays server-side.
+function band(n) {
+  if (!(n > 0)) return "";
+  return n <= 25 ? "Under $25" : n <= 50 ? "$25 to $50" : n <= 100 ? "$50 to $100" : "Over $100";
+}
+// Catalogue rows: [id, name, price, query, tags, why, asin?] — asin only when it was checked on amazon.com.
+const asinOf = (c) => (/^[A-Z0-9]{10}$/.test(c[6] || "") ? c[6] : undefined);
+const gift = (c, why) => ({ name: c[1], price: band(c[2]), why, search: c[3], asin: asinOf(c) });
+
 function systemFor(budget) {
   const list = CATALOG.filter((c) => fits(c, budget))
     .map(([id, name, price, , tags]) => `${id}|${name}|$${price}|${tags}`).join("\n");
@@ -133,7 +143,7 @@ function catalogPicks(q, budget, n, skip = new Set()) {
     if (out.length < n && c && fits(c, budget) && !skip.has(id) && !out.includes(c)) out.push(c);
   }
   for (const c of pool) if (out.length < n && !out.includes(c)) out.push(c);
-  return out.map((c) => ({ name: c[1], price: `~$${c[2]}`, why: c[5], search: c[3], id: c[0] }));
+  return out.map((c) => ({ ...gift(c, c[5]), id: c[0] }));
 }
 
 // Ask one model; resolves with the cleaned result or throws a short, key-free reason.
@@ -199,12 +209,12 @@ async function askModel(model, q, key, budget) {
       if (g?.id !== undefined && g?.id !== null && c) {
         if (seen.has(c[0]) || !fits(c, budget)) continue;
         seen.add(c[0]);
-        gifts.push({ name: c[1], price: `~$${c[2]}`, why, search: c[3] });
+        gifts.push(gift(c, why));
       } else if (outside < 1 && g?.name && g?.search) {
         outside++;
         gifts.push({
           name: String(g.name).slice(0, 120),
-          price: String(g?.price ?? "").slice(0, 24),
+          price: band(Number(String(g?.price ?? "").replace(/[^0-9.]/g, ""))),
           why,
           search: String(g.search).slice(0, 160),
         });
@@ -213,7 +223,7 @@ async function askModel(model, q, key, budget) {
     // Top up from the catalogue if budget filtering left too few.
     if (gifts.length < 3) {
       for (const x of catalogPicks(q, budget, 4 - gifts.length, seen)) {
-        gifts.push({ name: x.name, price: x.price, why: x.why, search: x.search });
+        gifts.push({ name: x.name, price: x.price, why: x.why, search: x.search, asin: x.asin });
       }
     }
     const clean = { intro: String(parsed?.intro ?? "").slice(0, 400), gifts };
@@ -271,7 +281,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   // ── 3. edge cache: same search → same answer, instantly ─────────────────
   const cache = caches.default;
   const cacheKey = new Request(
-    `${new URL(request.url).origin}/__cache/gift/v5?q=${encodeURIComponent(normalize(q))}`,
+    `${new URL(request.url).origin}/__cache/gift/v6?q=${encodeURIComponent(normalize(q))}`,
   );
   try {
     const hit = await cache.match(cacheKey);
@@ -310,7 +320,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     console.error("gemini failed:", [].concat(tried).join(" | "));
     return json({
       intro: "Our AI is a little busy right now, so here are hand-picked ideas that fit.",
-      gifts: catalogPicks(q, budget, 4).map(({ name, price, why, search }) => ({ name, price, why, search })),
+      gifts: catalogPicks(q, budget, 4).map(({ name, price, why, search, asin }) => ({ name, price, why, search, asin })),
       fallback: true,
       detail: [].concat(tried).slice(0, 4).map((x) => String(x).slice(0, 80)), // model + status only, never the key
     });
