@@ -110,6 +110,12 @@ Specific feedback already applied — don't undo:
 - macOS ships bash 3.2: no associative arrays in scripts. The owner's shell is
   zsh (`read -p` means something else there).
 - Pages redirects `/page.html` → `/page`; use `curl -L` when checking.
+- Journal guard (AIL-420): the Pages build command is `python3 scripts/journal_guard.py`
+  (output dir `public`). On every deploy it rewrites fixed prices next to Amazon links in
+  `public/blog-*.html` as bands, sets the CTA/tag/rel on amazon.com links and adds the
+  Amazon disclosure if a post lacks it. It fixes the deployed copy only; run it locally
+  (or `--check`, exit 1 = needs fixes) and commit to fix the repo too. Tests:
+  `python3 -m unittest scripts/test_journal_guard.py`.
 
 ## Contact form
 
