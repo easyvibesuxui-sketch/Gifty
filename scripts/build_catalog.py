@@ -828,6 +828,21 @@ def ensure_icons():
     return changed
 
 
+PINTEREST_VERIFY = '<meta name="p:domain_verify" content="f4ac93080a886be5104c450d3cd89f7f"/>'
+
+
+def ensure_pinterest_verify():
+    """Pinterest website claim (AIL-413, account pinterest.com/askgifty) in every page's head."""
+    changed = 0
+    for f in sorted(PUBLIC.rglob("*.html")):
+        s = f.read_text()
+        if "p:domain_verify" in s or "</head>" not in s or f.name == "404.html":
+            continue
+        f.write_text(s.replace("</head>", PINTEREST_VERIFY + "\n</head>", 1))
+        changed += 1
+    return changed
+
+
 NOSCRIPT_RV = "<noscript><style>.rv{opacity:1;transform:none}</style></noscript>"
 
 
@@ -1018,6 +1033,9 @@ def main():
     ic = ensure_icons()
     if ic:
         print(f"favicon links added to {ic} page(s)")
+    pv = ensure_pinterest_verify()
+    if pv:
+        print(f"Pinterest domain verify tag added to {pv} page(s)")
     ns = ensure_noscript()
     if ns:
         print(f"noscript reveal rule added to {ns} page(s)")
